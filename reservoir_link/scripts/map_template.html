@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Reservoir storage drought and public-supply links, CONUS</title>
+<meta name="description" content="Interactive map of large US reservoirs from the ResOpsUS dataset and the public water systems linked to them, drawn on a satellite base map. Reservoirs are triangles coloured by how full they are in the chosen month, water systems are circles, and lines join each reservoir to the systems it supplies. A time slider plays monthly storage from 1930 to 2020.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light;--paper:#ffffff;--ink:#16191d;--mute:#5d646e;--rule:#000000;--soft:#eef0f2;--acc:#1d3f8f;--sans:Arial,Helvetica,sans-serif;--mono:Arial,Helvetica,sans-serif;--serif:Arial,Helvetica,sans-serif;min-width:0}
+html,body{height:100%;margin:0;background:var(--paper);color:var(--ink);font:13.5px/1.45 var(--sans);overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#side{position:absolute;left:0;top:0;bottom:0;width:330px;background:var(--paper);border-right:1px solid var(--rule);overflow:auto;z-index:6}
+#side header{padding:18px 20px 14px;border-bottom:1px solid var(--rule)}
+#side h1{font:600 19px/1.22 var(--serif);margin:0 0 6px;letter-spacing:-.005em}
+#side header p{margin:0;color:var(--mute);font-size:12.5px}
+.sec{padding:12px 20px 14px;border-bottom:1px solid var(--rule)}
+h2{font-size:12px;font-weight:600;margin:0 0 8px;color:var(--ink)}
+.num{font-family:var(--mono);font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+#map{position:absolute;left:330px;right:0;top:0;bottom:118px;background:#0b0f14}
+.row{display:flex;align-items:center;gap:9px;margin:4px 0;font-size:12.5px}
+.tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #74add1;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:#fff;border:1.2px solid #16191d;flex:none;margin:0 1.5px}
+.ln{width:18px;height:0;border-top:1.5px solid #7fa7c9;flex:none}
+.ramp{height:8px;background:linear-gradient(90deg,#a50026,#fdae61,#fee08b,#74add1);border:1px solid var(--rule)}
+.rl{display:flex;justify-content:space-between;color:var(--mute);font:11px var(--mono)}
+table.leg{border-collapse:collapse;width:100%;font-size:12.5px}table.leg td{padding:2.5px 0;vertical-align:middle}table.leg td:last-child{text-align:right}
+label{display:flex;align-items:center;gap:8px;margin:4px 0;cursor:pointer;font-size:12.5px}
+input[type=checkbox]{width:14px;height:14px;margin:0;accent-color:var(--acc)}
+input[type=text],select{width:100%;padding:6px 8px;font:13px var(--sans);background:#fff;color:var(--ink);border:1px solid #000;border-radius:2px}
+select{appearance:auto}
+.cap{font-size:11.5px;color:var(--mute);margin:6px 0 0}
+#side footer{padding:12px 20px 18px;font-size:11.5px;color:var(--mute)}
+#side footer p{margin:0 0 6px}
+#info{position:absolute;top:12px;right:12px;width:390px;max-height:calc(100% - 142px);overflow:auto;display:none;z-index:6;background:#fff;border:1px solid var(--rule);padding:14px 16px}
+#info h3{margin:2px 0 2px;font:600 16px/1.25 var(--serif)}.sub{color:var(--mute);font-size:12px}
+#info h2{margin:14px 0 6px}
+#info table{border-collapse:collapse;width:100%;margin-top:6px}#info td,#info th{border-bottom:1px solid var(--rule);padding:4px 3px;text-align:left;font-size:12.5px;vertical-align:top}
+#info th{color:var(--mute);font-weight:500;width:42%}#info table.t th{width:auto;font-weight:600;color:var(--ink);border-bottom:1px solid var(--rule)}
+.x{float:right;cursor:pointer;color:var(--mute);font-size:18px;line-height:1;background:none;border:0;padding:0 2px}
+.lnk{color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0;font:inherit;text-align:left}
+#bar{position:absolute;left:330px;right:0;bottom:0;height:118px;background:var(--paper);border-top:1px solid var(--rule);z-index:6}
+#ctl{position:absolute;left:16px;top:10px;width:150px}
+#date{font:600 18px var(--serif)}#stat{color:var(--mute);font-size:11.5px;margin:2px 0 8px;line-height:1.35}
+#tl{position:absolute;left:182px;top:8px;width:calc(100% - 198px);height:78px;cursor:pointer}
+#sl{position:absolute;left:182px;bottom:8px;width:calc(100% - 198px);margin:0;accent-color:var(--acc)}
+button{background:#fff;color:var(--ink);border:1px solid #000;border-radius:2px;padding:4px 12px;cursor:pointer;font:500 12.5px var(--sans)}
+button:hover{background:var(--soft)}
+#spd{width:auto;padding:3px 4px;font-size:12px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ov{position:absolute;z-index:4;font:11px var(--mono);color:#fff;background:rgba(0,0,0,.7);padding:2px 7px}
+#credit{right:0;bottom:118px;font-family:var(--sans)}#coord{left:330px;bottom:118px}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:9;color:var(--mute)}
+.deck-tooltip{font:12px/1.4 var(--sans)!important;background:#fff!important;border:1px solid var(--rule);color:var(--ink)!important;padding:6px 9px!important;max-width:320px}
+@media(max-width:800px){#side{width:100%;bottom:auto;max-height:42%;border-right:0;border-bottom:1px solid var(--rule)}#map{left:0;top:42%}#bar,#coord{left:0}#info{width:calc(100% - 24px);top:auto;bottom:130px;max-height:45%}}
+</style>
+<div id="map"></div>
+<div id="load">Loading map data…</div>
+<div id="credit" class="ov">Imagery: NASA Worldview, NOAA-21 VIIRS true colour, Sep 2025 composite</div>
+<div id="coord" class="ov"></div>
+<aside id="side">
+  <header>
+    <h1>Reservoir storage, storage drought and public-supply links, contiguous United States</h1>
+    <p>678 ResOpsUS reservoirs, monthly storage 1930 to 2021, and public water systems linked to them through SDWIS source facilities.</p>
+  </header>
+  <div class="sec">
+    <input type="text" id="q" list="ql" placeholder="Search reservoir or water system" aria-label="Search reservoir or water system"><datalist id="ql"></datalist>
+  </div>
+  <div class="sec">
+    <h2>Symbols</h2>
+    <div class="row"><span class="tri" style="border-bottom-color:#9aa0a8"></span>Reservoir; size scales with capacity</div>
+    <div class="row"><span class="dot"></span>Public water system; size scales with population served</div>
+    <div class="row"><span class="ln"></span>Supply link, reservoir to water system</div>
+  </div>
+  <div class="sec">
+    <h2>Reservoir classification</h2>
+    <select id="cm" aria-label="Classify reservoirs by"><option value="d" selected>Storage drought category</option><option value="f">Storage relative to record maximum</option></select>
+    <div id="legD" style="margin-top:8px"></div>
+    <div id="legF" style="margin-top:9px;display:none"><div class="ramp"></div><div class="rl"><span>0%</span><span>50%</span><span>100%</span></div></div>
+    <div class="row" style="color:var(--mute)"><span class="tri" style="border-bottom-color:#8a8f98"></span><span id="greyTxt">No category for this month</span></div>
+    <p class="cap" id="capD">Percentile of monthly storage relative to the same calendar month, 1991 to 2020. Classes after Escriva-Bou et al. (2025).</p>
+  </div>
+  <div class="sec">
+    <h2>Filters</h2>
+    <label for="fSt" style="display:block;margin:0 0 4px;color:var(--mute)">State</label>
+    <select id="fSt"></select>
+    <div style="margin:10px 0 4px;color:var(--mute);font-size:12.5px">Capacity (GRanD), million m³</div>
+    <div id="fSz"></div>
+    <div style="margin:10px 0 2px;color:var(--mute);font-size:12.5px">Display</div>
+    <label><input type="checkbox" id="cDr">Reservoirs in moderate or worse drought only</label>
+    <label><input type="checkbox" id="cUn" checked>Include reservoirs without a supply link</label>
+    <label><input type="checkbox" id="cC">Include unverified same-river links (grade C)</label>
+    <label><input type="checkbox" id="cLab" checked>Labels</label>
+    <p id="fN" class="num" style="margin:8px 0 0"></p>
+  </div>
+  <footer>
+    <p><b style="color:var(--ink);font-weight:600">Data.</b> Storage: ResOpsUS v2 (Steyaert et al., 2022), monthly means of daily records. Attributes: GRanD v1.3. Links: EPA SDWIS source facilities matched to the National Inventory of Dams; USGS water service areas. Imagery: NASA Worldview.</p>
+    <p><b style="color:var(--ink);font-weight:600">Caveat.</b> Links are inferred from facility names and have not been verified against water management plans. Deliveries by river release, canal or contract are largely absent.</p>
+  </footer>
+</aside>
+<div id="info"></div>
+<div id="bar">
+  <div id="ctl"><div id="date"></div><div id="stat"></div>
+    <button id="play">Play</button>
+    <select id="spd" aria-label="Step size"><option value="1">1 mo</option><option value="3" selected>3 mo</option><option value="12">1 yr</option></select>
+  </div>
+  <canvas id="tl"></canvas><input type="range" id="sl" aria-label="Month">
+</div>
+<script>/*DECK*/</script>
+<script>const DATA=/*DATA*/;const BASEMAP="/*BASEMAP*/";</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let SH=[],D,RES,SYS,LK,T0,T1,t,sel=null,timer=null,dk;
+const fmt=x=>x==null?'n/a':x>=100?Math.round(x).toLocaleString():x.toFixed(1);
+const dstr=i=>MN[i%12]+' '+(1900+Math.floor(i/12));
+const val=(r,i)=>{const j=i-r.s;return j>=0&&j<r.v.length?r.v[j]:null};
+function ramp(f){f=Math.max(0,Math.min(1,f));const a=[165,0,38],b=[254,224,139],c=[116,173,209];
+  const m=(p,q,u)=>[0,1,2].map(i=>Math.round(p[i]+(q[i]-p[i])*u));return f<.5?m(a,b,f*2):m(b,c,(f-.5)*2)}
+const TS=r=>Math.min(26,9+Math.sqrt(r.cap||10)/9)*(sel===r?1.4:1);
+const ATL=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.moveTo(32,4);g.lineTo(61,58);g.lineTo(3,58);g.closePath();g.fill();return c})();
+const MAP={t:{x:0,y:0,width:64,height:64,anchorY:40,mask:true}};
+const SZ=[['Under 100',0,100],['100 to 500',100,500],['500 to 1,000',500,1000],['1,000 to 5,000',1000,5000],['5,000 and over',5000,1e9],['Capacity unknown',null,null]];
+const szi=r=>{if(r.cap==null)return 5;for(let i=0;i<5;i++)if(r.cap>=SZ[i][1]&&r.cap<SZ[i][2])return i;return 4};
+function keepR(r){const st=$('fSt').value;if(st&&r.st!==st)return false;const b=document.querySelector('.sz[data-i="'+szi(r)+'"]');return !b||b.checked}
+function fit(){const st=$('fSt').value;let pts=RES.filter(keepR);if(!st||!pts.length){dk.setProps({initialViewState:{longitude:-97,latitude:38.5,zoom:3.9,pitch:0,bearing:0,minZoom:3,maxZoom:12,transitionDuration:700}});return}
+  const lo=pts.map(r=>r.lon),la=pts.map(r=>r.lat),vp=dk.getViewports()[0];
+  const b=[[Math.min(...lo)-.3,Math.min(...la)-.3],[Math.max(...lo)+.3,Math.max(...la)+.3]];
+  const f=new deck.WebMercatorViewport({width:vp.width,height:vp.height}).fitBounds(b,{padding:{top:60,bottom:40,left:320,right:60}});
+  dk.setProps({initialViewState:{longitude:f.longitude,latitude:f.latitude,zoom:Math.min(f.zoom,9),pitch:0,bearing:0,minZoom:3,maxZoom:12,transitionDuration:700}})}
+const DC=[['Not in drought','> 50',[116,173,209]],['Below normal','30 to 50',[254,224,139]],['Moderate drought','20 to 30',[253,174,97]],['Severe drought','10 to 20',[244,109,67]],['Extreme drought','\u2264 10',[165,0,38]]];
+const pct=(r,i)=>{const j=i-r.s;return j>=0&&j<r.pc.length?r.pc[j]:null};
+const dcat=p=>p==null?null:p>50?0:p>30?1:p>20?2:p>10?3:4;
+const dtxt=(r,i)=>{const p=pct(r,i);return p==null?(r.pc.length?'no category this month':'no category (fewer than 20 reference years)'):DC[dcat(p)][0]+' ('+Math.round(p)+'th percentile)'};
+const rname=r=>r.rn?`${r.rn} (${r.name})`:r.name;
+const IMG=new Image();
+function init(d){D=d;$('load').remove();IMG.onload=()=>render();IMG.src=BASEMAP;
+  RES=D.res.map((r,i)=>({k:'r',i,id:r[0],name:r[1],st:r[2],lon:r[3],lat:r[4],cap:r[5],use:r[6],tier:r[7],s:r[8],mx:r[9],ag:r[10],yr:r[11],v:r[12],rn:r[13],pc:r[14]||[],lk:[]}));
+  SYS=D.sys.map((s,i)=>({k:'s',i,lon:s[0],lat:s[1],name:s[2],st:s[3],pop:s[4],lk:[]}));
+  LK=D.lk.map(k=>({k:'l',r:RES[k[0]],s:SYS[k[1]],c:k[2],p:k[3],ba:k[4],fac:k[5],org:k[6],dep:k[7],km:k[8],em:k[9]}));LK.forEach(l=>{l.r.lk.push(l);l.s.lk.push(l)});
+  RES.forEach(r=>{r.nl=r.lk.filter(l=>l.c<2).length});
+  T0=D.i0;T1=D.n-4;
+  SH=Array.from({length:D.n},(_,i)=>{let a=0,b=0;for(const r of RES){const p=pct(r,i);if(p!=null){b++;if(p<=30)a++}}return b>=50?a/b:null});t=T0+85*12;
+  $('ql').innerHTML=RES.map(r=>`<option value="${esc(rname(r)+', '+r.st)}">`).join('')+SYS.filter(s=>s.pop>20000).map(s=>`<option value="${esc(s.name+', '+s.st)}">`).join('');
+  const b=D.bounds;
+  dk=new deck.DeckGL({container:'map',initialViewState:{longitude:-97,latitude:38.5,zoom:3.9,pitch:0,bearing:0,minZoom:3,maxZoom:12},controller:true,pickingRadius:6,onHover:i=>{if(i.coordinate){const[x,y]=i.coordinate;$('coord').textContent=Math.abs(y).toFixed(3)+'°'+(y<0?'S':'N')+'  '+Math.abs(x).toFixed(3)+'°'+(x<0?'W':'E')}},getTooltip:tip,onViewStateChange:()=>schedule(),onLoad:()=>{place();render(true)},onClick:i=>{if(!i.object)select(null)}});
+  const sl=$('sl');sl.min=T0;sl.max=T1;sl.step=1;sl.oninput=()=>{t=+sl.value;render()};
+  $('tl').onpointerdown=e=>{const f=ev=>{const r=$('tl').getBoundingClientRect();t=Math.round(T0+(T1-T0)*Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)));render()};f(e);
+    const up=()=>{removeEventListener('pointermove',f);removeEventListener('pointerup',up)};addEventListener('pointermove',f);addEventListener('pointerup',up)};
+  $('play').onclick=()=>{if(timer)return stop();if(t>=T1)t=T0;$('play').textContent='Pause';timer=setInterval(()=>{t=Math.min(T1,t+ +$('spd').value);render();if(t>=T1)stop()},90)};
+  ['cLab','cC','cUn','cDr'].forEach(id=>$(id).onchange=render);
+  $('legD').innerHTML='<table class="leg"><tr><td></td><td style="color:var(--mute);font-size:11.5px">Class</td><td class="num">Percentile</td></tr>'+DC.map(c=>`<tr><td style="width:20px"><span class="tri" style="display:inline-block;border-bottom-color:rgb(${c[2]})"></span></td><td>${c[0]}</td><td class="num">${c[1]}</td></tr>`).join('')+'</table>';
+  $('cm').onchange=()=>{const d=$('cm').value=='d';$('legD').style.display=d?'':'none';$('legF').style.display=d?'none':'';$('greyTxt').textContent=d?'No category for this month':'No storage value for this month';$('capD').style.display=d?'':'none';render()};
+  const sts=[...new Set(RES.map(r=>r.st))].sort();
+  $('fSt').innerHTML='<option value="">All states ('+RES.length+' reservoirs)</option>'+sts.map(x=>`<option value="${esc(x)}">${esc(x)} (${RES.filter(r=>r.st==x).length})</option>`).join('');
+  $('fSz').innerHTML=SZ.map((z,i)=>RES.filter(r=>szi(r)==i).length==0?'':`<label><input type="checkbox" class="sz" data-i="${i}" checked>${z[0]}<span class="num" style="margin-left:auto">${RES.filter(r=>szi(r)==i).length}</span></label>`).join('');
+  document.querySelectorAll('.sz').forEach(e=>e.onchange=render);
+  $('fSt').onchange=()=>{render();fit()};
+  $('q').onchange=()=>{const q=$('q').value;const o=RES.find(r=>rname(r)+', '+r.st==q)||SYS.find(s=>s.name+', '+s.st==q);
+    if(o){select(o);dk.setProps({initialViewState:{longitude:o.lon,latitude:o.lat,zoom:7,pitch:0,bearing:0,minZoom:3,maxZoom:12,transitionDuration:900}})}};
+  addEventListener('resize',()=>{drawTL();drawSeries()});
+  render();
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function tip({object:o,layer}){if(!o||!layer)return null;
+  if(o.k=='r'){const v=val(o,t);return {html:`<b>Reservoir: ${esc(rname(o))}</b><br>${esc(o.st)}<br>${esc(dstr(t))}: ${esc(dtxt(o,t))}<br>${esc(dstr(t))}: ${v==null?'no storage value':esc(fmt(v))+' million m³'+(o.mx?' ('+Math.round(100*v/o.mx)+'% of record high)':'')}<br>${o.nl} linked water system${o.nl==1?'':'s'}`}}
+  if(o.k=='s')return {html:`<b>Water system: ${esc(o.name)}</b><br>${esc(o.st)}<br>Population served: ${o.pop==null?'n/a':o.pop.toLocaleString()}<br>${o.lk.length} reservoir link${o.lk.length==1?'':'s'}`};
+  if(o.r)return {html:`Link: ${esc(rname(o.r))} &rarr; ${esc(o.s.name)}<br><span style="color:#a3aebb">click for details</span>`};return null}
+let LAB={r:[],s:[],k:0},CUR={rs:[],ss:[]},lt=null;
+function place(){let vp;try{vp=dk&&dk.getViewports()[0]}catch(e){return}if(!vp)return;const W=vp.width,H=vp.height,boxes=[];
+  const hit=(x0,y0,x1,y1)=>boxes.some(b=>x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1]);
+  const imp=o=>sel&&(o===sel||(sel.k=='l'?(sel.r===o||sel.s===o):(sel.lk&&sel.lk.some(l=>l.r===o||l.s===o))));
+  const items=[...CUR.rs.map(r=>({o:r,txt:r.rn||r.name,p:(imp(r)?1e6:0)+1e3+(r.cap||0),dy:-24,fs:13})),...CUR.ss.map(s=>({o:s,txt:s.name,p:(imp(s)?1e6:0)+(s.pop||0)/1e4,dy:13,fs:11.5}))].sort((a,b)=>b.p-a.p);
+  const R=[],S=[];for(const it of items){const [x,y]=vp.project([it.o.lon,it.o.lat]);if(x<-50||y<-20||x>W+50||y>H+20)continue;
+    const w=it.txt.length*it.fs*.58/2+3,h=it.fs*.7,cy=y+it.dy;if(hit(x-w,cy-h,x+w,cy+h))continue;boxes.push([x-w,cy-h,x+w,cy+h]);
+    boxes.push([x-12,y-12,x+12,y+12]);(it.o.k=='r'?R:S).push(it.o)}
+  LAB={r:R,s:S,k:LAB.k+1}}
+function schedule(){clearTimeout(lt);lt=setTimeout(()=>{place();render(true)},120)}
+function render(keep){
+  const showC=$('cC').checked,showUn=$('cUn').checked,lab=$('cLab').checked;
+  const isSel=l=>sel&&(sel===l||sel===l.r||sel===l.s);
+  const onlyD=$('cDr').checked;const rs=RES.filter(r=>(keepR(r)&&(showUn||r.nl>0||(showC&&r.lk.length))&&(!onlyD||dcat(pct(r,t))>=2))||sel===r);const rset=new Set(rs);
+  const arcs=LK.filter(l=>rset.has(l.r)&&(l.c<2||showC||isSel(l)));
+  $('fN').textContent=rs.length+' reservoirs and '+new Set(arcs.map(l=>l.s)).size+' water systems shown';
+  const sset=new Set(arcs.map(l=>l.s));const ss=SYS.filter(s=>sset.has(s));CUR={rs,ss};if(!keep)place();
+  const dim=o=>sel&&sel!==o&&!(sel.k=='l'?(sel.r===o||sel.s===o):(sel.lk&&sel.lk.some(l=>l.r===o||l.s===o)));
+    const b=D.bounds;
+  dk.setProps({layers:[
+    new deck.BitmapLayer({id:'bm',image:IMG,bounds:[b[0],b[1],b[2],b[3]]}),
+    new deck.GeoJsonLayer({id:'st',data:D.states,filled:false,stroked:true,getLineColor:[255,255,255,90],lineWidthMinPixels:1}),
+    new deck.LineLayer({id:'lk',data:arcs,getSourcePosition:l=>[l.r.lon,l.r.lat],getTargetPosition:l=>[l.s.lon,l.s.lat],
+      getColor:l=>sel===l?[255,255,255,255]:[170,205,235,isSel(l)?235:sel?25:120],getWidth:l=>sel===l?3.5:isSel(l)?2:1.1,widthUnits:'pixels',pickable:true,onClick:i=>{select(i.object);return true},updateTriggers:{getColor:[sel],getWidth:[sel]}}),
+    new deck.ScatterplotLayer({id:'sys',data:ss,getPosition:s=>[s.lon,s.lat],getRadius:s=>Math.sqrt(s.pop||1000)*18,radiusUnits:'meters',radiusMinPixels:3,radiusMaxPixels:22,
+      getFillColor:s=>[255,255,255,dim(s)?60:235],stroked:true,getLineColor:[13,18,24,220],lineWidthMinPixels:1.2,pickable:true,
+      onClick:i=>{select(i.object);return true},updateTriggers:{getFillColor:[sel]}}),
+    new deck.IconLayer({id:'resH',data:rs,getPosition:r=>[r.lon,r.lat],iconAtlas:ATL,iconMapping:MAP,getIcon:()=>'t',
+      getSize:r=>TS(r)*1.32,sizeUnits:'pixels',getColor:r=>[0,0,0,dim(r)?40:170],updateTriggers:{getColor:[sel],getSize:[sel]}}),
+    new deck.IconLayer({id:'resW',data:rs,getPosition:r=>[r.lon,r.lat],iconAtlas:ATL,iconMapping:MAP,getIcon:()=>'t',
+      getSize:r=>TS(r)*1.14,sizeUnits:'pixels',getColor:r=>[255,255,255,dim(r)?70:255],updateTriggers:{getColor:[sel],getSize:[sel]}}),
+    new deck.IconLayer({id:'res',data:rs,pickable:true,getPosition:r=>[r.lon,r.lat],iconAtlas:ATL,iconMapping:MAP,getIcon:()=>'t',
+      getSize:r=>TS(r)*.8,sizeUnits:'pixels',
+      getColor:r=>{const a=dim(r)?80:255;if($('cm').value=='d'){const c=dcat(pct(r,t));return c==null?[138,143,152,a]:[...DC[c][2],a]}const v=val(r,t);if(v==null)return [138,143,152,a];return [...ramp(r.mx?v/r.mx:0),a]},
+      onClick:i=>{select(i.object);return true},updateTriggers:{getColor:[t,sel,$('cm').value],getSize:[sel]}}),
+    lab&&new deck.TextLayer({id:'sl',data:LAB.s,getPosition:s=>[s.lon,s.lat],getText:s=>s.name,getSize:11,getColor:[228,231,235,235],
+      getPixelOffset:[0,13],fontFamily:'Arial, Helvetica, sans-serif',fontWeight:500,outlineWidth:3,outlineColor:[10,14,20,230],fontSettings:{sdf:true},
+      characterSet:'auto',updateTriggers:{getText:[LAB.k]}}),
+    lab&&new deck.TextLayer({id:'rl',data:LAB.r,getPosition:r=>[r.lon,r.lat],getText:r=>r.rn||r.name,getSize:12.5,getColor:[255,255,255,255],
+      getPixelOffset:[0,-24],fontFamily:'Arial, Helvetica, sans-serif',fontWeight:700,outlineWidth:3,outlineColor:[10,14,20,235],fontSettings:{sdf:true},
+      characterSet:'auto',updateTriggers:{getText:[LAB.k]}})
+  ].filter(Boolean)});
+  $('date').textContent=dstr(t);{const nc=RES.filter(r=>pct(r,t)!=null).length,nd=RES.filter(r=>dcat(pct(r,t))>=2).length;$('stat').innerHTML=`<span class="num">${D.cnt[t]}</span> reporting storage<br><span class="num">${nd}</span> of <span class="num">${nc}</span> in moderate or worse drought`;}
+  $('sl').value=t;drawTL();if(sel&&sel.k=='r')drawSeries();
+}
+function select(o){sel=o;const el=$('info');if(!o){el.style.display='none';render();return}
+  el.style.display='block';const X='<button class="x" id="xx" aria-label="Close">×</button>';
+  if(o.k=='l'){const l=o,v=val(l.r,t),own=l.p=='own';
+    const BASIS={name_exact:'The intake name in SDWIS matches this reservoir or dam name exactly.',
+      'name_exact+owner':'The intake name matches this reservoir, and the dam is owned by the water system itself.',
+      name_partial:'Part of the intake name matches this reservoir name.',
+      'name_partial+owner':'Part of the intake name matches, and the dam is owned by the water system itself.',
+      owner_only:'No intake names this reservoir, but the dam is owned by the water system (it may be a backup, recreation lake or treated-water storage).',
+      manual_rule:'The intake is a known diversion from this reservoir, set by a hand-written rule (for example an aqueduct or canal intake).',
+      river_name_candidate:'The intake is on a river with the same name as this dam\'s river. Whether the dam is upstream was not checked.'};
+    const GR=['A: strong (exact name nearby, or name and owner agree)','B: one weaker clue only','C: unverified same-river candidate'];
+    const steps=[`<li><b>Reservoir:</b> ${esc(rname(l.r))}, ${esc(l.r.st)}; in ${esc(dstr(t))}: ${esc(dtxt(l.r,t))}${v!=null&&l.r.mx?', '+Math.round(100*v/l.r.mx)+'% of record high':''}</li>`,
+      `<li><b>Intake:</b> ${l.fac?'“'+esc(l.fac)+'”':'not named in SDWIS'}${own?'':', owned by '+esc(l.org)}</li>`,
+      own?'':`<li><b>Sold on</b> through ${l.dep} purchase step${l.dep==1?'':'s'}${l.dep>1?' (via other systems)':''}</li>`,
+      `<li><b>Water system:</b> ${esc(l.s.name)}, ${esc(l.s.st)}${l.s.pop?' (serves '+l.s.pop.toLocaleString()+' people)':''}</li>`].join('');
+    el.innerHTML=X+`<div class="sub">Supply link</div><h3>${esc(rname(l.r))} &rarr; ${esc(l.s.name)}</h3>
+    <h2>Where the water flows</h2><ol style="margin:4px 0 8px 18px;padding:0">${steps}</ol>
+    <p class="sub" style="margin:4px 0">${own?'The water system draws from this reservoir through its own intake.':'The water system buys this water; the intake belongs to '+esc(l.org)+'.'}${l.em?' Listed as an emergency or interim source.':''}</p>
+    <table><tr><th>Link grade</th><td>${GR[l.c]}</td></tr><tr><th>Why linked</th><td>${esc(BASIS[l.ba]||l.ba)}</td></tr>
+    <tr><th>Distance</th><td>${l.km==null?'n/a':l.km+' km, from the centre of the service area to the dam'}</td></tr>
+    <tr><th>Checked against a water plan?</th><td>No</td></tr></table>
+    <p style="margin-top:10px"><button class="lnk" data-r="${l.r.i}">Open reservoir</button> &nbsp; <button class="lnk" data-s="${l.s.i}">Open water system</button></p>`;
+  }else if(o.k=='r'){const ls=o.lk.slice().sort((a,b)=>a.c-b.c||(b.s.pop||0)-(a.s.pop||0));const ab=ls.filter(l=>l.c<2);
+    el.innerHTML=X+`<div class="sub">Reservoir</div><h3>${esc(rname(o))}</h3><div class="sub">${esc(o.st)} · ResOpsUS dam ${o.id}${o.yr?' · built '+o.yr:''}</div>
+    <table><tr><th>Capacity</th><td>${esc(fmt(o.cap))} million m³</td></tr><tr><th>Record high</th><td>${o.v.length?esc(fmt(o.mx))+' million m³':'no storage record'}</td></tr>
+    <tr><th>Storage record</th><td>${o.v.length?dstr(o.s)+' to '+dstr(o.s+o.v.length-1):'none'}</td></tr><tr><th>Drought status, ${esc(dstr(t))}</th><td>${esc(dtxt(o,t))}</td></tr><tr><th>Main use</th><td>${esc(o.use)}</td></tr>
+    <tr><th>Linked water systems</th><td>${ab.length}${ls.length>ab.length?' (+'+(ls.length-ab.length)+' unverified candidates)':''}</td></tr></table>
+    <canvas id="ts" style="width:100%;height:140px;margin-top:8px"></canvas>
+    ${ls.length?'<h2>Water systems supplied</h2><table class="t"><tr><th>Water system</th><th>State</th><th>Population</th><th></th></tr>'+ls.slice(0,50).map(l=>`<tr><td><button class="lnk" data-s="${l.s.i}">${esc(l.s.name)}</button>${l.c==2?' <span class="sub">(candidate)</span>':''}</td><td>${esc(l.s.st)}</td><td>${l.s.pop==null?'':l.s.pop.toLocaleString()}</td><td><button class="lnk" data-l="${LK.indexOf(l)}">link</button></td></tr>`).join('')+'</table>':'<p class="sub">No water system is linked to this reservoir yet.</p>'}`;
+  }else{const ls=o.lk.slice().sort((a,b)=>a.c-b.c||b.r.mx-a.r.mx);
+    el.innerHTML=X+`<div class="sub">Water system</div><h3>${esc(o.name)}</h3><div class="sub">${esc(o.st)} · population served ${o.pop==null?'n/a':o.pop.toLocaleString()}</div>
+    <h2>Reservoirs supplying it</h2><table class="t"><tr><th>Reservoir</th><th>State</th><th>${esc(dstr(t))}</th><th></th></tr>`+
+    ls.map(l=>{const v=val(l.r,t);return `<tr><td><button class="lnk" data-r="${l.r.i}">${esc(rname(l.r))}</button>${l.c==2?' <span class="sub">(candidate)</span>':''}</td><td>${esc(l.r.st)}</td><td>${esc(pct(l.r,t)==null?'':DC[dcat(pct(l.r,t))][0])}</td><td><button class="lnk" data-l="${LK.indexOf(l)}">link</button></td></tr>`}).join('')+'</table>'}
+  $('xx').onclick=()=>select(null);
+  el.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>select(SYS[+e.dataset.s]));
+  el.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>select(RES[+e.dataset.r]));
+  el.querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>select(LK[+e.dataset.l]));
+  render()}
+function cv(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return [g,r.width,r.height]}
+function drawSeries(){const c=$('ts');if(!c||!sel||sel.k!='r'||!sel.v.length)return;const [g,w,h]=cv(c),o=sel,pl=44,pb=26,pt=14;
+  const a=o.s,b=o.s+o.v.length-1,top=Math.max(o.mx,o.cap||0)*1.05||1,x=i=>pl+(w-pl-6)*(i-a)/Math.max(b-a,1),y=v=>pt+(h-pt-pb)*(1-v/top);
+  g.font='10.5px Arial,sans-serif';g.fillStyle='#5d646e';g.strokeStyle='#e3e6ea';g.lineWidth=1;
+  for(let k=0;k<=2;k++){const v=top*k/2;g.beginPath();g.moveTo(pl,y(v));g.lineTo(w-6,y(v));g.stroke();g.textAlign='right';g.fillText(fmt(v),pl-5,y(v)+3.5)}
+  g.textAlign='center';for(let yr=Math.ceil(a/120)*10;yr*12<=b;yr+=10)g.fillText(1900+yr,x(yr*12),h-2);g.textAlign='left';
+  if(o.cap){g.strokeStyle='#9aa0a8';g.setLineDash([3,3]);g.beginPath();g.moveTo(pl,y(o.cap));g.lineTo(w-6,y(o.cap));g.stroke();g.setLineDash([])}
+  if(o.pc.length){const bw=Math.max((w-pl-6)/Math.max(b-a,1),1);o.pc.forEach((p,j)=>{if(p==null)return;g.fillStyle='rgb('+DC[dcat(p)][2]+')';g.fillRect(x(o.s+j),h-pb+5,bw+.5,5)})}
+  g.strokeStyle='#1d3f8f';g.lineWidth=1.2;g.beginPath();let pen=false;o.v.forEach((v,j)=>{if(v==null){pen=false;return}pen?g.lineTo(x(o.s+j),y(v)):g.moveTo(x(o.s+j),y(v));pen=true});g.stroke();
+  if(t>=a&&t<=b){g.strokeStyle='#16191d';g.lineWidth=1;g.beginPath();g.moveTo(x(t),pt);g.lineTo(x(t),h-pb+10);g.stroke()}
+  g.fillStyle='#5d646e';g.font='11px Arial,sans-serif';g.fillText('Storage, million m³'+(o.cap?' (dashed: GRanD capacity)':''),pl,10);
+  if(o.pc.length)g.fillText('',pl,h-pb+18)}
+function drawTL(){const [g,w,h]=cv($('tl')),pb=14,pt=14,mc=Math.max(...D.cnt),x=i=>w*(i-T0)/(T1-T0),y=v=>pt+(h-pb-pt)*(1-v/mc),ys=f=>pt+(h-pb-pt)*(1-f);
+  g.fillStyle='rgba(29,63,143,.12)';g.beginPath();g.moveTo(0,h-pb);for(let i=T0;i<=T1;i++)g.lineTo(x(i),y(D.cnt[i]));g.lineTo(w,h-pb);g.fill();
+  g.strokeStyle='#a50026';g.lineWidth=1;g.beginPath();let pen=false;for(let i=T0;i<=T1;i++){const f=SH[i];if(f==null){pen=false;continue}pen?g.lineTo(x(i),ys(f)):g.moveTo(x(i),ys(f));pen=true}g.stroke();
+  g.fillStyle='#a50026';g.font='10px Arial,sans-serif';g.textAlign='right';[0,.5,1].forEach(f=>g.fillText(Math.round(f*100)+'%',w-2,ys(f)+(f==1?8:f==0?-2:3)));g.textAlign='left';g.strokeStyle='#000';g.beginPath();g.moveTo(0,h-pb+.5);g.lineTo(w,h-pb+.5);g.stroke();
+  g.fillStyle='#5d646e';g.font='10.5px Arial,sans-serif';g.textAlign='center';for(let yr=30;yr<=120;yr+=10){const X=x(yr*12);g.fillRect(X,h-pb,1,3);g.fillText(1900+yr,Math.min(Math.max(X,14),w-14),h-2)}g.textAlign='left';
+  g.font='11px Arial,sans-serif';g.fillStyle='#1d3f8f';g.fillText('Reservoirs reporting storage (shaded, max '+mc+')',4,10);
+  g.fillStyle='#a50026';g.fillText('Share in moderate or worse drought (line, 0 to 100%)',Math.min(330,w/2),10);
+  g.strokeStyle='#16191d';g.lineWidth=1.2;g.beginPath();g.moveTo(x(t),pt-2);g.lineTo(x(t),h-pb);g.stroke()}
+init(DATA);
+}
+</script></body></html>
